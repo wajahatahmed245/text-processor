@@ -149,6 +149,18 @@
     .muted { color: var(--muted); font-size: 13px; }
     .footer { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .metrics { color: var(--muted); font-size: 12px; display: flex; gap: 12px; }
+    .panel {
+      margin-top: 18px; padding: 14px; border: 1px solid var(--border); border-radius: 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)), #0b1118;
+    }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .panel-head h2 { margin:0; font-size:14px; color: var(--muted); font-weight:600; letter-spacing: .2px; }
+    .history { display: grid; gap: 10px; }
+    .history-item { border: 1px dashed var(--border); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
+    .history-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .history-text { color: var(--text); font-size: 13px; opacity: .95; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-sub { color: var(--muted); font-size: 12px; }
+    .history-actions { display:flex; gap:8px; }
   </style>
 </head>
 <body>
@@ -187,6 +199,16 @@
       <button id="copyBtn" type="button">Copy</button>
     </div>
     <div id="output" class="output" aria-live="polite"></div>
+
+    <section class="panel" aria-label="History">
+      <div class="panel-head">
+        <h2>History</h2>
+        <div class="history-actions">
+          <button id="clearHistoryBtn" type="button">Clear history</button>
+        </div>
+      </div>
+      <div id="history" class="history"></div>
+    </section>
   </main>
 
   <script>
@@ -238,6 +260,11 @@
     const liveToggle = document.getElementById('liveToggle');
     const metrics = document.getElementById('metrics');
     const chips = document.getElementById('chips');
+    const historyEl = document.getElementById('history');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    const HISTORY_KEY = 'text_processor_history_v1';
+    let historyItems = [];
 
     function runProcess() {
       const raw = inputEl.value.trim();
@@ -249,6 +276,7 @@
       const result = processText(raw);
       outputEl.textContent = result;
       updateMetrics(result);
+      addHistory(raw, result);
     }
 
     function updateMetrics(text) {
@@ -294,6 +322,8 @@
       inputEl.focus();
       renderChips();
       autosize();
+      loadHistory();
+      renderHistory();
     });
 
     function renderChips() {
@@ -318,6 +348,90 @@
       inputEl.style.height = 'auto';
       inputEl.style.height = Math.min(300, Math.max(60, inputEl.scrollHeight)) + 'px';
     }
+
+    function addHistory(input, output) {
+      const ts = new Date().toISOString();
+      // prevent duplicates: if same input exists, move it to top and update
+      const existingIdx = historyItems.findIndex((h) => h.input === input);
+      if (existingIdx !== -1) {
+        const existing = historyItems.splice(existingIdx, 1)[0];
+        existing.ts = ts;
+        existing.output = output;
+        historyItems.unshift(existing);
+      } else {
+        historyItems.unshift({ ts, input, output });
+      }
+      // keep last 10
+      historyItems = historyItems.slice(0, 10);
+      saveHistory();
+      renderHistory();
+    }
+
+    function renderHistory() {
+      if (!historyItems.length) {
+        historyEl.innerHTML = '<div class="history-sub">No history yet.</div>';
+        return;
+      }
+      historyEl.innerHTML = historyItems.map((item, idx) => {
+        const date = new Date(item.ts);
+        const when = date.toLocaleString();
+        const inputShort = item.input.length > 64 ? item.input.slice(0,64) + '…' : item.input;
+        const outputShort = item.output.length > 64 ? item.output.slice(0,64) + '…' : item.output;
+        return `
+          <div class="history-item" data-idx="${idx}">
+            <div class="history-row">
+              <div class="history-sub">${when}</div>
+              <div class="history-actions">
+                <button type="button" data-action="copy-output">Copy output</button>
+                <button type="button" data-action="reuse-input">Reuse input</button>
+              </div>
+            </div>
+            <div class="history-row">
+              <div class="history-text" title="Input">${escapeHtml(inputShort)}</div>
+            </div>
+            <div class="history-row">
+              <div class="history-text" title="Output">${escapeHtml(outputShort)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      // bind actions
+      historyEl.querySelectorAll('.history-item').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          const idx = Number(el.getAttribute('data-idx'));
+          const action = e.target.getAttribute?.('data-action');
+          if (!action) return;
+          if (action === 'copy-output') {
+            navigator.clipboard?.writeText(historyItems[idx].output).catch(()=>{});
+          } else if (action === 'reuse-input') {
+            inputEl.value = historyItems[idx].input;
+            autosize();
+            runProcess();
+            inputEl.focus();
+          }
+        });
+      });
+    }
+
+    function saveHistory() {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems)); } catch {}
+    }
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        if (raw) historyItems = JSON.parse(raw);
+      } catch { historyItems = []; }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"]+/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    }
+
+    clearHistoryBtn.addEventListener('click', () => {
+      historyItems = [];
+      saveHistory();
+      renderHistory();
+    });
   </script>
 </body>
 </html>
