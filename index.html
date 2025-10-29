@@ -6,14 +6,17 @@
   <title>Text Processor</title>
   <style>
     :root {
-      --bg: #0b0f14;
-      --card: #11161d;
-      --text: #e6edf3;
-      --muted: #9fb0c3;
-      --accent: #4bb3fd;
+      --bg: #070a10;
+      --card: rgba(16, 22, 31, 0.72);
+      --card-solid: #10161f;
+      --text: #e8eef5;
+      --muted: #a5b6c9;
+      --accent: #60b8ff;
       --accent-2: #7ee787;
-      --border: #1e2630;
-      --focus: rgba(75, 179, 253, 0.35);
+      --border: rgba(255,255,255,0.08);
+      --focus: rgba(96, 184, 255, 0.35);
+      --shadow: 0 25px 60px rgba(0,0,0,0.45);
+      --glow: 0 0 0 8px rgba(96, 184, 255, 0.12);
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -21,7 +24,9 @@
       margin: 0;
       font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
       color: var(--text);
-      background: radial-gradient(1200px 800px at 80% -10%, #122034 0%, var(--bg) 60%);
+      background:
+        radial-gradient(1200px 800px at 80% -10%, #0f1b2b 0%, rgba(7,10,16,0.8) 60%),
+        conic-gradient(from 210deg at 10% 10%, rgba(96,184,255,0.08), rgba(126,231,135,0.06), rgba(245,181,92,0.06), rgba(96,184,255,0.08));
       display: grid;
       place-items: center;
       padding: 24px;
@@ -29,11 +34,37 @@
     .card {
       width: 100%;
       max-width: 820px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.0)), var(--card);
+      position: relative;
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)), var(--card);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
-      padding: 20px;
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute; inset: 0; pointer-events: none;
+      background: conic-gradient(from 180deg at 50% 50%, rgba(96,184,255,0.25), rgba(126,231,135,0.25), rgba(96,184,255,0.25));
+      mask: linear-gradient(#000, #000) content-box, linear-gradient(#000, #000);
+      -webkit-mask: linear-gradient(#000, #000) content-box, linear-gradient(#000, #000);
+      padding: 1px; border-radius: 18px;
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      opacity: 0.25; filter: blur(12px);
+    }
+    .aurora {
+      position: absolute; inset: -20%; pointer-events: none; filter: blur(40px); opacity: 0.55;
+      background:
+        radial-gradient(600px 300px at 80% 10%, rgba(96,184,255,0.12), transparent 60%),
+        radial-gradient(400px 300px at 10% 90%, rgba(126,231,135,0.12), transparent 60%),
+        radial-gradient(300px 240px at 50% 50%, rgba(245,181,92,0.10), transparent 60%);
+      animation: float 12s ease-in-out infinite alternate;
+    }
+    @keyframes float {
+      0% { transform: translate3d(0,0,0) scale(1); }
+      100% { transform: translate3d(0,-10px,0) scale(1.02); }
     }
     .header {
       display: flex;
@@ -43,7 +74,7 @@
       margin-bottom: 16px;
     }
     h1 {
-      font-size: 20px;
+      font-size: 22px;
       line-height: 1.2;
       margin: 0;
       letter-spacing: 0.2px;
@@ -53,37 +84,62 @@
     @media (min-width: 860px) { .row { grid-template-columns: 1fr auto; align-items: start; } }
     textarea, input[type="text"] {
       width: 100%;
-      background: #0c1218;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)), #0b1118;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 15px;
+      padding: 14px 16px;
+      font-size: 16px;
+      line-height: 1.5;
       outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
       resize: vertical;
       min-height: 60px;
     }
-    textarea:focus, input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 6px var(--focus); }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    textarea:focus, input[type="text"]:focus { border-color: var(--accent); box-shadow: var(--glow); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     button {
       appearance: none;
       border: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(75,179,253,0.15), rgba(75,179,253,0.05));
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0)),
+        linear-gradient(180deg, rgba(75,179,253,0.16), rgba(75,179,253,0.06));
       color: var(--text);
       padding: 10px 14px;
       font-size: 14px;
       border-radius: 10px;
       cursor: pointer;
-      transition: transform 0.06s ease, filter 0.15s ease, border-color 0.2s ease;
+      transition: transform 0.06s ease, filter 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    button.primary { border-color: rgba(75,179,253,0.5); }
-    button.secondary { background: linear-gradient(180deg, rgba(126,231,135,0.12), rgba(126,231,135,0.04)); border-color: rgba(126,231,135,0.45); }
+    button.primary { border-color: rgba(75,179,253,0.5); box-shadow: 0 6px 18px rgba(96,184,255,0.16); }
+    button.secondary { background: linear-gradient(180deg, rgba(126,231,135,0.14), rgba(126,231,135,0.04)); border-color: rgba(126,231,135,0.45); box-shadow: 0 6px 18px rgba(126,231,135,0.14); }
+    button:hover { filter: brightness(1.05); box-shadow: 0 8px 24px rgba(96,184,255,0.22); }
     button:active { transform: translateY(1px); }
+    .chipbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .chip {
+      padding: 6px 10px; font-size: 12px; color: var(--muted); border: 1px dashed var(--border);
+      border-radius: 999px; cursor: pointer; background: rgba(255,255,255,0.02);
+    }
+    .chip:hover { color: var(--text); border-style: solid; }
+    .switch {
+      position: relative; display: inline-flex; align-items: center; gap: 8px; user-select: none;
+      color: var(--muted); font-size: 13px;
+    }
+    .switch input { display: none; }
+    .slider {
+      width: 40px; height: 22px; background: #0c1218; border: 1px solid var(--border); border-radius: 999px; position: relative;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .slider::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .switch input:checked + .slider { border-color: rgba(126,231,135,0.45); background: rgba(126,231,135,0.1); }
+    .switch input:checked + .slider::after { background: var(--accent-2); transform: translateX(18px); }
     .output {
       margin-top: 16px;
       padding: 14px;
-      background: #0c1218;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)), #0b1118;
       border: 1px solid var(--border);
       border-radius: 10px;
       min-height: 60px;
@@ -92,13 +148,20 @@
     }
     .muted { color: var(--muted); font-size: 13px; }
     .footer { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .metrics { color: var(--muted); font-size: 12px; display: flex; gap: 12px; }
   </style>
 </head>
 <body>
   <main class="card" role="main">
+    <div class="aurora" aria-hidden="true"></div>
     <div class="header">
       <div>
-        <h1>Text Processor</h1>
+        <h1 style="display:flex; align-items:center; gap:10px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 2l2.2 4.46 4.92.72-3.56 3.47.84 4.9L12 13.77 7.6 16.55l.84-4.9L4.88 7.18l4.92-.72L12 2z" fill="#4bb3fd"/>
+          </svg>
+          Text Processor
+        </h1>
         <div class="sub">Follows the exact rules in <code>main.py</code></div>
       </div>
     </div>
@@ -106,14 +169,21 @@
     <div class="row">
       <label for="input" class="muted" style="display:none">Input</label>
       <textarea id="input" placeholder="Enter a sentence to process..."></textarea>
+      <div class="chipbar" id="chips"></div>
       <div class="actions">
         <button class="primary" id="processBtn">Process</button>
         <button class="secondary" id="clearBtn" type="button">Clear</button>
+        <label class="switch" title="Process as you type">
+          <input type="checkbox" id="liveToggle" />
+          <span class="slider" aria-hidden="true"></span>
+          <span>Live mode</span>
+        </label>
       </div>
     </div>
 
     <div class="footer">
       <span class="muted">Output</span>
+      <div class="metrics" id="metrics"><span>0 words</span><span>0 chars</span></div>
       <button id="copyBtn" type="button">Copy</button>
     </div>
     <div id="output" class="output" aria-live="polite"></div>
@@ -165,14 +235,26 @@
     const processBtn = document.getElementById('processBtn');
     const clearBtn = document.getElementById('clearBtn');
     const copyBtn = document.getElementById('copyBtn');
+    const liveToggle = document.getElementById('liveToggle');
+    const metrics = document.getElementById('metrics');
+    const chips = document.getElementById('chips');
 
     function runProcess() {
       const raw = inputEl.value.trim();
       if (!raw) {
         outputEl.textContent = '';
+        updateMetrics('');
         return;
       }
-      outputEl.textContent = processText(raw);
+      const result = processText(raw);
+      outputEl.textContent = result;
+      updateMetrics(result);
+    }
+
+    function updateMetrics(text) {
+      const words = text ? text.trim().split(/\s+/).filter(Boolean).length : 0;
+      const chars = text ? text.length : 0;
+      metrics.innerHTML = `<span>${words} words</span><span>${chars} chars</span>`;
     }
 
     processBtn.addEventListener('click', runProcess);
@@ -181,9 +263,14 @@
         runProcess();
       }
     });
+    inputEl.addEventListener('input', () => {
+      if (liveToggle.checked) runProcess();
+      autosize();
+    });
     clearBtn.addEventListener('click', () => {
       inputEl.value = '';
       outputEl.textContent = '';
+      updateMetrics('');
       inputEl.focus();
     });
     copyBtn.addEventListener('click', async () => {
@@ -203,7 +290,34 @@
     });
 
     // Autofocus on load
-    window.addEventListener('DOMContentLoaded', () => inputEl.focus());
+    window.addEventListener('DOMContentLoaded', () => {
+      inputEl.focus();
+      renderChips();
+      autosize();
+    });
+
+    function renderChips() {
+      const examples = [
+        "This is generated by AI — it's self‑made, you know, and would be cool",
+        "Grand plans and AI-generated content, and you would agree",
+        "You'll see — AI - generated, you and I",
+      ];
+      chips.innerHTML = examples.map((t, i) => `<span class="chip" data-i="${i}">Example ${i+1}</span>`).join('');
+      chips.querySelectorAll('.chip').forEach((el) => {
+        el.addEventListener('click', () => {
+          const idx = Number(el.getAttribute('data-i'));
+          inputEl.value = examples[idx];
+          autosize();
+          runProcess();
+          inputEl.focus();
+        });
+      });
+    }
+
+    function autosize() {
+      inputEl.style.height = 'auto';
+      inputEl.style.height = Math.min(300, Math.max(60, inputEl.scrollHeight)) + 'px';
+    }
   </script>
 </body>
 </html>
