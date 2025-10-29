@@ -55,5 +55,3 @@ coca = modified_text
 
 
 print(coca)
-284141.94
-21065.02
