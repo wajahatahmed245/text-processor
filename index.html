@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Text Processor</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #11161d;
+      --text: #e6edf3;
+      --muted: #9fb0c3;
+      --accent: #4bb3fd;
+      --accent-2: #7ee787;
+      --border: #1e2630;
+      --focus: rgba(75, 179, 253, 0.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 800px at 80% -10%, #122034 0%, var(--bg) 60%);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 820px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.0)), var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 20px;
+      line-height: 1.2;
+      margin: 0;
+      letter-spacing: 0.2px;
+    }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .row { display: grid; gap: 12px; }
+    @media (min-width: 860px) { .row { grid-template-columns: 1fr auto; align-items: start; } }
+    textarea, input[type="text"] {
+      width: 100%;
+      background: #0c1218;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      resize: vertical;
+      min-height: 60px;
+    }
+    textarea:focus, input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 6px var(--focus); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(75,179,253,0.15), rgba(75,179,253,0.05));
+      color: var(--text);
+      padding: 10px 14px;
+      font-size: 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.06s ease, filter 0.15s ease, border-color 0.2s ease;
+    }
+    button.primary { border-color: rgba(75,179,253,0.5); }
+    button.secondary { background: linear-gradient(180deg, rgba(126,231,135,0.12), rgba(126,231,135,0.04)); border-color: rgba(126,231,135,0.45); }
+    button:active { transform: translateY(1px); }
+    .output {
+      margin-top: 16px;
+      padding: 14px;
+      background: #0c1218;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 60px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .footer { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  </style>
+</head>
+<body>
+  <main class="card" role="main">
+    <div class="header">
+      <div>
+        <h1>Text Processor</h1>
+        <div class="sub">Follows the exact rules in <code>main.py</code></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="input" class="muted" style="display:none">Input</label>
+      <textarea id="input" placeholder="Enter a sentence to process..."></textarea>
+      <div class="actions">
+        <button class="primary" id="processBtn">Process</button>
+        <button class="secondary" id="clearBtn" type="button">Clear</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span class="muted">Output</span>
+      <button id="copyBtn" type="button">Copy</button>
+    </div>
+    <div id="output" class="output" aria-live="polite"></div>
+  </main>
+
+  <script>
+    function processText(inputText) {
+      // Lowercase
+      let text = String(inputText ?? '').toLowerCase();
+
+      // Normalize curly apostrophe
+      text = text.replaceAll('\u2019', "'");
+
+      // Contractions
+      text = text.replaceAll("'ll", " will");
+      text = text.replaceAll("'t", "t");
+
+      // Em dash handling (U+2014)
+      text = text.replaceAll('\u2014 ', '..');
+      text = text.replaceAll('\u2014', ' ');
+
+      // Non-breaking hyphen to space (U+2011): self‑made -> self made
+      text = text.replaceAll('\u2011', ' ');
+
+      // Regular hyphen-minus between word characters -> space (ai-generated -> ai generated)
+      text = text.replace(/(\w)-(\w)/g, '$1 $2');
+      // Spaced hyphen -> single space
+      text = text.replace(/\s-\s/g, ' ');
+
+      // Commas -> ellipsis-style marker
+      text = text.replaceAll(',', '....');
+
+      // Remove remaining apostrophes
+      text = text.replaceAll("'", ' ');
+
+      // Substitutions
+      text = text.replaceAll('you', 'u');
+      text = text.replace(/\band\b/g, 'nd');
+      text = text.replaceAll('would', 'wouldd');
+
+      // Ensure standalone 'AI' is uppercase
+      text = text.replace(/\bai\b/g, 'AI');
+
+      return text;
+    }
+
+    const inputEl = document.getElementById('input');
+    const outputEl = document.getElementById('output');
+    const processBtn = document.getElementById('processBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const copyBtn = document.getElementById('copyBtn');
+
+    function runProcess() {
+      const raw = inputEl.value.trim();
+      if (!raw) {
+        outputEl.textContent = '';
+        return;
+      }
+      outputEl.textContent = processText(raw);
+    }
+
+    processBtn.addEventListener('click', runProcess);
+    inputEl.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'enter') {
+        runProcess();
+      }
+    });
+    clearBtn.addEventListener('click', () => {
+      inputEl.value = '';
+      outputEl.textContent = '';
+      inputEl.focus();
+    });
+    copyBtn.addEventListener('click', async () => {
+      const text = outputEl.textContent || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => (copyBtn.textContent = 'Copy'), 900);
+      } catch (_) {
+        // Fallback
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch {}
+        document.body.removeChild(ta);
+      }
+    });
+
+    // Autofocus on load
+    window.addEventListener('DOMContentLoaded', () => inputEl.focus());
+  </script>
+</body>
+</html>
+
+
