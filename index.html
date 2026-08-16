@@ -238,8 +238,18 @@
       // Commas -> ellipsis-style marker
       text = text.replaceAll(',', '....');
 
+      // Semicolon followed by space -> ellipsis-style marker
+      text = text.replaceAll('; ', '..');
+
+      // Preserve possessive apostrophes (word's or word'), remove other apostrophes
+      // First, temporarily mark possessive apostrophes
+      text = text.replace(/(\w+)'s\b/g, '$1__POSSESSIVE_S__');
+      text = text.replace(/(\w+)'\b/g, '$1__POSSESSIVE__');
       // Remove remaining apostrophes
       text = text.replaceAll("'", ' ');
+      // Restore possessive apostrophes
+      text = text.replace(/__POSSESSIVE_S__/g, "'s");
+      text = text.replace(/__POSSESSIVE__/g, "'");
 
       // Substitutions
       text = text.replaceAll('you', 'u');
